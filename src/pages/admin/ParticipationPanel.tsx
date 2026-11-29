@@ -2,10 +2,9 @@ import { useMemo } from 'react'
 import { useCalendar } from '../../data/CalendarContext'
 import { fetchParticipation } from '../../data/queries'
 import { useAsync } from '../../data/useAsync'
+import { shortName } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
 import { ErrorMessage } from '../../components/ui'
-
-const short = (name: string) => (name.length > 6 ? name.slice(0, 5) + '…' : name)
 
 /** Hvem har stemt på hvilke dage (aldrig karakterer), og hvem der mangler i dag. */
 export function ParticipationPanel() {
@@ -53,7 +52,7 @@ export function ParticipationPanel() {
                   <th scope="col" className="text-left text-sm font-medium text-kaffe-600">Låge</th>
                   {cal.members.map((m) => (
                     <th key={m.id} scope="col" className="px-1 text-sm font-medium text-kaffe-800" title={m.display_name}>
-                      {short(m.display_name)}
+                      {shortName(m.display_name)}
                     </th>
                   ))}
                 </tr>

@@ -1,3 +1,4 @@
+import { shortName } from '../../lib/format'
 import { MIN_PAIRS, nameOf, twinsOf, type StatMember, type Stats } from '../compute'
 import { Empty, fmtR, Section } from './parts'
 
@@ -7,8 +8,6 @@ function cellStyle(r: number | null): { backgroundColor: string } {
   const alpha = Math.min(1, Math.abs(r)) * 0.6
   return { backgroundColor: r >= 0 ? `rgba(22, 101, 52, ${alpha})` : `rgba(185, 28, 28, ${alpha})` }
 }
-
-const short = (name: string) => (name.length > 6 ? name.slice(0, 5) + '…' : name)
 
 export function TwinsTab({ stats, members }: { stats: Stats; members: StatMember[] }) {
   const ids = members.map((m) => m.id)
@@ -31,7 +30,7 @@ export function TwinsTab({ stats, members }: { stats: Stats; members: StatMember
                   <th className="w-14" />
                   {members.map((m) => (
                     <th key={m.id} scope="col" className="px-0.5 text-sm font-medium text-kaffe-800" title={m.display_name}>
-                      {short(m.display_name)}
+                      {shortName(m.display_name)}
                     </th>
                   ))}
                 </tr>
@@ -40,7 +39,7 @@ export function TwinsTab({ stats, members }: { stats: Stats; members: StatMember
                 {members.map((row) => (
                   <tr key={row.id}>
                     <th scope="row" className="pr-1 text-left text-sm font-medium text-kaffe-800" title={row.display_name}>
-                      {short(row.display_name)}
+                      {shortName(row.display_name)}
                     </th>
                     {members.map((col) => {
                       if (row.id === col.id) {

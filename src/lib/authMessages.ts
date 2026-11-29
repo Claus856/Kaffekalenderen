@@ -44,6 +44,14 @@ export function describeVerifyError(e: AuthErrorLike): string {
   return 'Det lykkedes ikke at logge ind. Prøv igen.'
 }
 
+/** Fejl fra databasen, når man retter sit eget visningsnavn. */
+export function describeRenameError(e: AuthErrorLike): string {
+  if (isNetworkError(e)) return 'Ingen forbindelse. Tjek dit net og prøv igen.'
+  if (e.code === '23505') return 'Det visningsnavn er allerede taget. Vælg et andet.' // unikt navn
+  if (e.code === '23514') return 'Visningsnavnet skal være 2–24 tegn.' // check-reglen på profiles
+  return 'Navnet kunne ikke gemmes. Prøv igen.'
+}
+
 export type JoinResult = { ok: true } | { ok: false; message: string }
 
 /** Statuskoder fra Postgres-funktionen create_profile (se supabase/migrations/…_functions.sql). */

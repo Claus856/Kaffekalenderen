@@ -27,3 +27,15 @@ export function formatAverage(avg: number): string {
 }
 
 export const formatMinutes = (n: number) => `${n} min`
+
+/** Deler en tekst i synlige tegn, så en emoji aldrig skæres midt over. */
+function graphemes(text: string): string[] {
+  if (typeof Intl.Segmenter !== 'function') return [...text] // ældre browsere: del mellem kodepunkter
+  return Array.from(new Intl.Segmenter('da').segment(text), (s) => s.segment)
+}
+
+/** Forkortet navn til smalle tabelkolonner: "Katrine" → "Katri…" */
+export function shortName(name: string): string {
+  const chars = graphemes(name)
+  return chars.length > 6 ? chars.slice(0, 5).join('') + '…' : name
+}

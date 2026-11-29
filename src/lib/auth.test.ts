@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeJoinStatus, describeSendCodeError, describeVerifyError } from './authMessages'
+import { describeJoinStatus, describeRenameError, describeSendCodeError, describeVerifyError } from './authMessages'
 import { secretKeyProblem } from './keys'
 import { cleanOtp, isValidEmail, normalizeEmail, validateDisplayName } from './validation'
 
@@ -30,6 +30,22 @@ describe('visningsnavn', () => {
     expect(validateDisplayName('   ').ok).toBe(false)
     expect(validateDisplayName('a'.repeat(24)).ok).toBe(true)
     expect(validateDisplayName('a'.repeat(25)).ok).toBe(false)
+  })
+
+  it('tæller en emoji som ét tegn, ligesom databasen', () => {
+    expect(validateDisplayName('😎').ok).toBe(false)
+    expect(validateDisplayName('😎😎')).toEqual({ ok: true, value: '😎😎' })
+    expect(validateDisplayName('a'.repeat(23) + '😎').ok).toBe(true)
+    expect(validateDisplayName('a'.repeat(24) + '😎').ok).toBe(false)
+  })
+
+  it('forklarer på dansk, hvorfor et navneskift blev afvist', () => {
+    expect(describeRenameError({ code: '23505', message: 'duplicate key value violates unique constraint' })).toMatch(/allerede taget/)
+    expect(describeRenameError({ code: '23514', message: 'new row violates check constraint' })).toMatch(/2–24 tegn/)
+    expect(describeRenameError({ code: '', message: 'TypeError: Failed to fetch' })).toMatch(/Ingen forbindelse/)
+    expect(describeRenameError({ code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' })).toBe(
+      'Navnet kunne ikke gemmes. Prøv igen.',
+    )
   })
 })
 

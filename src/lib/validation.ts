@@ -13,7 +13,9 @@ export type NameCheck = { ok: true; value: string } | { ok: false; message: stri
 
 export function validateDisplayName(raw: string): NameCheck {
   const value = raw.trim().replace(/\s+/g, ' ')
-  if (value.length < DISPLAY_NAME_MIN) return { ok: false, message: `Visningsnavnet skal være mindst ${DISPLAY_NAME_MIN} tegn.` }
-  if (value.length > DISPLAY_NAME_MAX) return { ok: false, message: `Visningsnavnet må højst være ${DISPLAY_NAME_MAX} tegn.` }
+  // Tæl som databasens char_length (kodepunkter). value.length ville tælle en emoji som to tegn.
+  const length = [...value].length
+  if (length < DISPLAY_NAME_MIN) return { ok: false, message: `Visningsnavnet skal være mindst ${DISPLAY_NAME_MIN} tegn.` }
+  if (length > DISPLAY_NAME_MAX) return { ok: false, message: `Visningsnavnet må højst være ${DISPLAY_NAME_MAX} tegn.` }
   return { ok: true, value }
 }

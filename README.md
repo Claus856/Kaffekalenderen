@@ -248,6 +248,11 @@ tidligere dage og ser først andres karakterer for de dage, vedkommende selv har
 Vil du skifte koden (fx hvis den er spredt for vidt): **Admin → Indstillinger → Skift gruppekode**. Eksisterende
 medlemmer påvirkes ikke.
 
+**Gruppen og dit navn:** Tryk på dit navn øverst for at se alle i gruppen og skifte dit eget navn (2–24 tegn, gerne med
+emoji). To kan ikke hedde det samme, og tidligere vurderinger følger med, fordi de hører til brugeren og ikke navnet.
+Indtil første låge åbner, viser "I dag" desuden en lille ventetekst, hvor alle i gruppen får hver sin replik. Den er den
+samme for alle den samme dag og skifter næste dag. Replikkerne ligger i `src/lib/waiting.ts`.
+
 ## 11. Sådan læses statistikken
 
 Al statistik beregnes i klienten (`src/stats/compute.ts`) ud fra de data man har adgang til. Fordi RLS skjuler andres
@@ -269,12 +274,12 @@ Alle tal vises med antal karakterer (n).
 ## 12. Tests
 
 ```bash
-npm test               # alle 137 tests (kører uden netværk)
+npm test               # alle 150 tests (kører uden netværk)
 npm run test:rls       # kun RLS-testene
 npm run typecheck
 ```
 
-- **`supabase/tests/`** (56 tests) kører de rigtige migrationer i en lokal Postgres (PGlite, ingen Docker nødvendig) med
+- **`supabase/tests/`** (58 tests) kører de rigtige migrationer i en lokal Postgres (PGlite, ingen Docker nødvendig) med
   testbrugere (admin, almindelig bruger, bruger uden profil, anon) og "flytter uret" for at teste datoreglerne. Hver
   regel fra afsnit 4 har egne tests: skjulte karakterer, kun egne ratings, ingen spoilere, 1. og 25. december, hele
   point 1–5, gruppekode, spærring og at man ikke kan gøre sig selv til admin. Nulstilling af vurderinger har 12 tests
@@ -282,7 +287,11 @@ npm run typecheck
 - **`src/stats/`** (24 tests) regner statistikken på et lille datasæt med tre bedømmere og fire kaffer, hvor alle
   forventede tal er regnet i hånden.
 - **`scripts/lib/parse.test.ts`** (28 tests) tester parseren på rigtige uddrag af BREWs sider.
-- **`src/lib/`** (29 tests): datoer og tidszone, validering, danske fejlbeskeder, redigering af kaffe, bekræftelse af nulstilling.
+- **`src/lib/`** (40 tests): datoer og tidszone, validering, danske fejlbeskeder, redigering af kaffe, bekræftelse af nulstilling,
+  ventetekst og forkortede navne.
+
+> **Når vennerne er kommet med:** testene herunder arbejder i den rigtige database. Testbrugerne kan ses i gruppen og i
+> venteteksten, mens de findes, og slut-testen **åbner alle låger for alle**. Kør dem derfor ikke, mens kalenderen er i brug.
 
 **Tests mod det rigtige Supabase-projekt** (kræver `.env`). De opretter midlertidige testbrugere
 (`smoke-…@example.com`), henter engangskoder via admin-API'et (der sendes ingen mail) og rydder op bagefter:

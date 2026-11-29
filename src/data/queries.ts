@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Tables } from '../lib/database.types'
+import { describeRenameError } from '../lib/authMessages'
 import { describeResetError } from '../lib/reset'
 import type { RatingValue } from '../lib/ratings'
 
@@ -17,6 +18,8 @@ export interface CoffeeWithNotes extends Coffee {
 export interface Member {
   id: string
   display_name: string
+  /** hvornår man kom med i gruppen */
+  created_at: string
 }
 
 function fail(what: string, error: { message: string }): never {
@@ -51,9 +54,20 @@ export async function fetchDayRatings(db: Client, day: number): Promise<Rating[]
 }
 
 export async function fetchMembers(db: Client): Promise<Member[]> {
-  const { data, error } = await db.from('profiles').select('id, display_name').order('display_name')
+  const { data, error } = await db.from('profiles').select('id, display_name, created_at').order('display_name')
   if (error) fail('Kunne ikke hente gruppen', error)
   return data
+}
+
+/**
+ * Skift mit eget visningsnavn. At man kun kan rette sit eget navn (og ikke fx is_admin) håndhæves af
+ * RLS og kolonnerettigheder i databasen. Returnerer navnet, som det blev gemt.
+ */
+export async function renameProfile(db: Client, userId: string, displayName: string): Promise<string> {
+  // single(): rammer rettelsen ingen rækker, bliver det en fejl i stedet for en tavs succes
+  const { data, error } = await db.from('profiles').update({ display_name: displayName }).eq('id', userId).select('display_name').single()
+  if (error) throw new Error(describeRenameError(error))
+  return data.display_name
 }
 
 /** Hvem har stemt på hvilke dage. Aldrig karakter eller kommentar. */

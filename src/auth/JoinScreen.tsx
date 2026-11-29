@@ -55,7 +55,7 @@ export function JoinScreen({ email }: { email: string }) {
           hint="Det er det de andre ser. 2–24 tegn."
           type="text"
           autoComplete="nickname"
-          maxLength={DISPLAY_NAME_MAX + 10}
+          maxLength={DISPLAY_NAME_MAX * 2}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           disabled={busy}

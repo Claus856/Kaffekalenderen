@@ -6,6 +6,8 @@ export interface AsyncState<T> {
   /** true kun ved første hentning. Genhentning beholder de gamle data, så siden ikke blinker. */
   loading: boolean
   reload: () => void
+  /** Ret de hentede data lokalt med det samme, fx efter man har gemt noget. */
+  mutate: (change: (data: T) => T) => void
 }
 
 /**
@@ -48,5 +50,8 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[], opts: { refet
   }, [opts.refetchOnFocus])
 
   const reload = useCallback(() => setTick((t) => t + 1), [])
-  return { ...state, reload }
+  const mutate = useCallback((change: (data: T) => T) => {
+    setState((s) => (s.data === undefined ? s : { ...s, data: change(s.data) }))
+  }, [])
+  return { ...state, reload, mutate }
 }

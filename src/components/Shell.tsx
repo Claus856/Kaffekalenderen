@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth, useMe } from '../auth/AuthProvider'
+import { useCalendar } from '../data/CalendarContext'
 
 const tabs = [
   { to: '/i-dag', label: 'I dag', icon: '☕' },
@@ -41,17 +42,30 @@ function TabBar({ items }: { items: Array<{ to: string; label: string; icon: str
 /** Appens ramme for en indlogget bruger: overskrift, indhold og fanebjælke i bunden (stor til tommelfingeren). */
 export function Shell() {
   const { signOut } = useAuth()
-  const { profile } = useMe()
+  const { userId, profile } = useMe()
+  const { members } = useCalendar()
   const items = profile.is_admin ? [...tabs, ...adminTabs] : tabs
+  // Gruppelisten hentes igen, når appen vises, så et navn skiftet på en anden enhed også slår igennem her
+  const myName = members.find((m) => m.id === userId)?.display_name ?? profile.display_name
 
   return (
     <>
       <div className="mx-auto min-h-dvh w-full max-w-md px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">
-        <header className="flex items-center justify-between py-2">
-          <h1 className="text-xl font-bold text-kaffe-900">☕ Kaffekalenderen</h1>
-          <div className="flex items-center gap-1 text-base text-kaffe-700">
-            <span className="max-w-[8rem] truncate">{profile.display_name}</span>
-            <button type="button" onClick={() => void signOut()} className="min-h-12 rounded-xl px-2 underline underline-offset-4">
+        {/* flex-wrap: er navnet langt eller skærmen smal, rykker navn og "Log ud" ned på deres egen linje */}
+        <header className="flex flex-wrap items-center justify-between gap-x-1 py-2">
+          <h1 className="text-lg font-bold text-kaffe-900">☕ Kaffekalenderen</h1>
+          <div className="ml-auto flex min-w-0 max-w-full items-center gap-0.5 text-base text-kaffe-700">
+            <NavLink
+              to="/gruppen"
+              aria-label={`${myName}: se gruppen og skift navn`}
+              className={({ isActive }) =>
+                `flex min-h-12 min-w-0 items-center gap-1 rounded-xl px-2 font-medium shadow-sm ${isActive ? 'bg-kaffe-200 text-kaffe-900' : 'bg-white text-kaffe-800'}`
+              }
+            >
+              <span aria-hidden="true">👥</span>
+              <span className="max-w-[12rem] truncate">{myName}</span>
+            </NavLink>
+            <button type="button" onClick={() => void signOut()} className="min-h-12 shrink-0 rounded-xl px-1.5 underline underline-offset-4">
               Log ud
             </button>
           </div>

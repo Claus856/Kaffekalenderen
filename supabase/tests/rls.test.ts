@@ -442,6 +442,25 @@ describe('Rettigheder, admin og profiler', () => {
     await asOwner(db, `update public.profiles set display_name = 'Bob' where id = $1`, [users.bob])
   })
 
+  it('databasen håndhæver navnereglerne ved navneskift: 2–24 tegn, hvor en emoji tæller som ét', async () => {
+    const rename = (name: string) =>
+      as.bob().rows(`update public.profiles set display_name = $1 where id = $2 returning id`, [name, users.bob])
+    for (const bad of ['x', '   a   ', '😎', 'a'.repeat(25)]) {
+      await expect(rename(bad)).rejects.toThrow(/check constraint/i)
+    }
+    expect(await rename('😎😎')).toHaveLength(1)
+    expect(await rename('a'.repeat(23) + '😎')).toHaveLength(1)
+    expect(await rename('BOB')).toHaveLength(1) // man må gerne kun ændre store/små bogstaver i sit eget navn
+    await asOwner(db, `update public.profiles set display_name = 'Bob' where id = $1`, [users.bob])
+  })
+
+  it('uden profil eller login kan man ikke omdøbe nogen', async () => {
+    expect(await as.carol().rows(`update public.profiles set display_name = 'Carol' returning id`)).toHaveLength(0)
+    await expect(as.anon().rows(`update public.profiles set display_name = 'Anonym'`)).rejects.toThrow(/permission denied/i)
+    const names = await asOwner<{ display_name: string }>(db, `select display_name from public.profiles order by 1`)
+    expect(names.map((p) => p.display_name)).toEqual(['Alice', 'Bob'])
+  })
+
   it('medlemmer kan se hinandens navne', async () => {
     const names = (await as.bob().rows<{ display_name: string }>(`select display_name from public.profiles order by 1`)).map((r) => r.display_name)
     expect(names).toEqual(['Alice', 'Bob'])

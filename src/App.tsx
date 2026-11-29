@@ -9,6 +9,7 @@ import { CalendarProvider } from './data/CalendarContext'
 import { configProblem } from './lib/supabase'
 import { CalendarPage } from './pages/CalendarPage'
 import { DayPage } from './pages/DayPage'
+import { GroupPage } from './pages/GroupPage'
 import { TodayPage } from './pages/TodayPage'
 
 // Statistik (Recharts) og admin hentes først, når man åbner dem, så "I dag" starter hurtigt på telefonen
@@ -48,6 +49,7 @@ function Gate() {
               <Route path="/i-dag" element={<TodayPage />} />
               <Route path="/kalender" element={<CalendarPage />} />
               <Route path="/dag/:day" element={<DayPage />} />
+              <Route path="/gruppen" element={<GroupPage />} />
               <Route
                 path="/statistik"
                 element={

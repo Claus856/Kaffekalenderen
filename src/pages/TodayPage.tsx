@@ -5,19 +5,40 @@ import { useCalendar } from '../data/CalendarContext'
 import { fetchRatingOverview } from '../data/queries'
 import { useAsync } from '../data/useAsync'
 import { supabase } from '../lib/supabase'
+import { waitingLines } from '../lib/waiting'
 import { useMe } from '../auth/AuthProvider'
 
-function BeforeStart({ days }: { days: number }) {
+/** Nedtælling og en lille tekst med alle i gruppen, indtil første låge åbner. */
+function BeforeStart() {
+  const { daysUntilStart: days, members, todayIso } = useCalendar()
   return (
-    <section className="rounded-2xl bg-white p-6 text-center shadow-sm">
-      <p className="text-5xl" aria-hidden="true">
-        🎄
-      </p>
-      <h2 className="mt-3 text-xl font-bold text-kaffe-900">Kalenderen åbner 1. december</h2>
-      <p className="mt-1 text-base text-kaffe-700">
-        {days === 1 ? 'Der er 1 dag' : `Der er ${days} dage`} til første låge.
-      </p>
-    </section>
+    <div className="space-y-4">
+      <section className="rounded-2xl bg-white p-6 text-center shadow-sm">
+        <p className="text-5xl" aria-hidden="true">
+          🎄
+        </p>
+        <h2 className="mt-3 text-xl font-bold text-kaffe-900">Kalenderen åbner 1. december</h2>
+        <p className="mt-1 text-base text-kaffe-700">
+          {days === 1 ? 'Der er 1 dag' : `Der er ${days} dage`} til første låge.
+        </p>
+      </section>
+
+      <section aria-labelledby="ventetekst" className="rounded-2xl bg-white p-5 shadow-sm">
+        <h2 id="ventetekst" className="text-lg font-bold text-kaffe-900">
+          Imens vi venter …
+        </h2>
+        <ul className="mt-3 space-y-3">
+          {waitingLines(members, todayIso).map((w) => (
+            <li key={w.id} className="break-words text-base text-kaffe-800">
+              <strong className="text-kaffe-900">{w.name}</strong> {w.line}
+            </li>
+          ))}
+        </ul>
+        <Link to="/gruppen" className="mt-2 flex min-h-12 items-center text-base text-kaffe-700 underline underline-offset-4">
+          Se gruppen og skift navn
+        </Link>
+      </section>
+    </div>
   )
 }
 
@@ -50,7 +71,7 @@ function BehindNudge({ today }: { today: number }) {
 export function TodayPage() {
   const cal = useCalendar()
 
-  if (cal.today === 0) return <BeforeStart days={cal.daysUntilStart} />
+  if (cal.today === 0) return <BeforeStart />
 
   return (
     <div className="space-y-4">
