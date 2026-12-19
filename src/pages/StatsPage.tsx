@@ -15,6 +15,7 @@ import { TwinsTab } from '../stats/ui/TwinsTab'
 import { UsTab } from '../stats/ui/UsTab'
 import { Empty, TabBarPills } from '../stats/ui/parts'
 import { Button, ErrorMessage } from '../components/ui'
+import { ReportNudge } from '../components/ReportNudge'
 
 const TABS = [
   { id: 'kaffer', label: 'Kaffer' },
@@ -82,6 +83,8 @@ export function StatsPage() {
           Andres karakterer er skjulte for dage, du ikke selv har stemt på, så statistikken bygger kun på de dage, du har stemt på.
         </p>
       </header>
+
+      <ReportNudge />
 
       <TabBarPills tabs={[...TABS]} value={tab} onChange={(id) => setParams({ fane: id }, { replace: true })} />
 

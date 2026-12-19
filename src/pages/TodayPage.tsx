@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { DayView } from '../components/DayView'
+import { ReportNudge } from '../components/ReportNudge'
 import { useCalendar } from '../data/CalendarContext'
 import { fetchRatingOverview } from '../data/queries'
 import { useAsync } from '../data/useAsync'
@@ -87,6 +88,7 @@ export function TodayPage() {
           Kalenderen er slut. Alle låger er åbne.
         </p>
       )}
+      <ReportNudge />
       <BehindNudge today={cal.today} />
       <DayView key={cal.today} day={cal.today} isToday />
     </div>

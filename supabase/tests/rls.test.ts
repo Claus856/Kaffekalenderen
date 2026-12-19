@@ -615,3 +615,131 @@ describe('Nulstil vurderinger (kun admin)', () => {
     expect(await count()).toBe(2)
   })
 })
+
+// ───────────────────────────────────────────────────────────────────────────
+describe('Evalueringer (midtvejs og slut)', () => {
+  const BODY = '<!DOCTYPE html><html><body><h1>Midtvejs</h1><p>Her står andres karakterer.</p></body></html>'
+  const publish = (slug: string, kind: 'midterm' | 'final', through: number, title = 'Midtvejsevaluering (3/4)') =>
+    as.service().rows(
+      `insert into public.reports (slug, kind, title, covers_through_day, body_html) values ($1, $2, $3, $4, $5)
+       on conflict (slug) do update set title = excluded.title, covers_through_day = excluded.covers_through_day, body_html = excluded.body_html
+       returning slug`,
+      [slug, kind, title, through, BODY],
+    )
+  const readable = async (who: 'alice' | 'bob' | 'carol') =>
+    (await as[who]().rows<{ slug: string }>(`select slug from public.reports order by slug`)).map((r) => r.slug)
+  const overview = (who: 'alice' | 'bob' | 'carol') =>
+    as[who]().rows<{ slug: string; kind: string; missing_days: number[] }>(`select * from public.reports_overview()`)
+
+  beforeEach(async () => {
+    await asOwner(db, `delete from public.reports`)
+  })
+
+  it('man kan først læse evalueringen, når man selv har stemt på ALLE låger den dækker', async () => {
+    await publish('midtvejs', 'midterm', 3)
+    await rate('alice', 1, 4)
+    await rate('alice', 2, 3)
+    await rate('alice', 3, 5)
+    await rate('bob', 1, 2)
+    await rate('bob', 3, 4) // Bob mangler dag 2
+
+    expect(await readable('alice')).toEqual(['midtvejs'])
+    expect(await readable('bob')).toEqual([])
+
+    await rate('bob', 2, 3)
+    expect(await readable('bob')).toEqual(['midtvejs'])
+  })
+
+  it('selve teksten kan ikke læses i forbifarten: heller ikke med 2 af 3 låger, og admin har ingen undtagelse', async () => {
+    await publish('midtvejs', 'midterm', 3)
+    await rate('alice', 1, 4)
+    await rate('alice', 2, 3) // admin mangler dag 3
+
+    expect(await readable('alice')).toEqual([])
+    expect(await as.alice().rows(`select body_html from public.reports`)).toHaveLength(0)
+  })
+
+  it('oversigten viser titel og HVILKE låger jeg selv mangler, men aldrig teksten', async () => {
+    await publish('midtvejs', 'midterm', 3)
+    await rate('alice', 1, 4)
+    await rate('alice', 2, 3)
+    await rate('alice', 3, 5)
+    await rate('bob', 2, 3)
+
+    const [forBob] = await overview('bob')
+    expect(forBob.slug).toBe('midtvejs')
+    expect(forBob.kind).toBe('midterm')
+    expect(forBob.missing_days.map(Number)).toEqual([1, 3]) // kun Bobs egne huller, uanset hvad Alice har stemt
+    expect(Object.keys(forBob)).not.toContain('body_html')
+
+    const [forAlice] = await overview('alice')
+    expect(forAlice.missing_days).toEqual([])
+  })
+
+  it('en evaluering der dækker flere låger kræver flere stemmer, og nyeste evaluering står øverst', async () => {
+    await publish('midtvejs', 'midterm', 2)
+    await new Promise((r) => setTimeout(r, 15))
+    await publish('slut', 'final', 3, 'Endelig evaluering')
+    await rate('bob', 1, 4)
+    await rate('bob', 2, 4)
+
+    expect(await readable('bob')).toEqual(['midtvejs']) // slutevalueringen dækker dag 3, som Bob ikke har stemt på
+    expect((await overview('bob')).map((r) => [r.slug, r.missing_days.map(Number)])).toEqual([
+      ['slut', [3]],
+      ['midtvejs', []],
+    ])
+  })
+
+  it('uden profil ser man hverken tekst eller oversigt', async () => {
+    await publish('midtvejs', 'midterm', 3)
+    expect(await readable('carol')).toEqual([])
+    expect(await overview('carol')).toEqual([])
+  })
+
+  it('anon har ingen adgang til hverken tabel eller funktioner', async () => {
+    await publish('midtvejs', 'midterm', 3)
+    await expect(as.anon().rows(`select * from public.reports`)).rejects.toThrow(/permission denied/i)
+    await expect(as.anon().rows(`select * from public.reports_overview()`)).rejects.toThrow(/permission denied/i)
+    await expect(as.anon().rows(`select public.has_rated_through(3::smallint)`)).rejects.toThrow(/permission denied/i)
+  })
+
+  it('ingen kan skrive via API: hverken medlemmer eller admin', async () => {
+    await publish('midtvejs', 'midterm', 3)
+    for (const who of ['alice', 'bob'] as const) {
+      await expect(
+        as[who]().rows(`insert into public.reports (slug, kind, title, covers_through_day, body_html) values ('x', 'final', 'x', 1, 'x')`),
+      ).rejects.toThrow(/permission denied/i)
+      await expect(as[who]().rows(`update public.reports set title = 'Ændret'`)).rejects.toThrow(/permission denied/i)
+      await expect(as[who]().rows(`delete from public.reports`)).rejects.toThrow(/permission denied/i)
+    }
+    expect((await asOwner<{ title: string }>(db, `select title from public.reports`))[0].title).toBe('Midtvejsevaluering (3/4)')
+  })
+
+  it('service_role kan lægge en evaluering ind og rette den (scripts/publish-report.ts)', async () => {
+    await publish('midtvejs', 'midterm', 3)
+    await publish('midtvejs', 'midterm', 2, 'Rettet titel')
+    const rows = await asOwner<{ title: string; covers_through_day: number }>(db, `select title, covers_through_day from public.reports`)
+    expect(rows).toHaveLength(1)
+    expect([rows[0].title, Number(rows[0].covers_through_day)]).toEqual(['Rettet titel', 2])
+  })
+
+  it('databasen afviser ugyldige evalueringer: slug, type, låge og tom tekst', async () => {
+    const bad = (slug: string, kind: string, through: number, body = 'x') =>
+      as.service().rows(`insert into public.reports (slug, kind, title, covers_through_day, body_html) values ($1, $2, 't', $3, $4)`, [slug, kind, through, body])
+    await expect(bad('Stort Navn', 'midterm', 3)).rejects.toThrow()
+    await expect(bad('ok', 'halvvejs', 3)).rejects.toThrow()
+    await expect(bad('ok', 'midterm', 0)).rejects.toThrow()
+    await expect(bad('ok', 'midterm', 26)).rejects.toThrow()
+    await expect(bad('ok', 'midterm', 3, '')).rejects.toThrow()
+  })
+
+  it('hjælpefunktionen følger kun mine egne vurderinger', async () => {
+    await rate('alice', 1, 4)
+    await rate('alice', 2, 4)
+    const has = async (who: 'alice' | 'bob', through: number) =>
+      (await as[who]().rows<{ ok: boolean }>(`select public.has_rated_through($1::smallint) as ok`, [through]))[0].ok
+    expect(await has('alice', 2)).toBe(true)
+    expect(await has('alice', 3)).toBe(false)
+    expect(await has('bob', 1)).toBe(false) // Alices stemmer tæller ikke for Bob
+  })
+})

@@ -3,6 +3,7 @@ import type { Database, Tables } from '../lib/database.types'
 import { describeRenameError } from '../lib/authMessages'
 import { describeResetError } from '../lib/reset'
 import type { RatingValue } from '../lib/ratings'
+import { toReportKind, type ReportInfo } from '../lib/reports'
 
 /**
  * Al dataadgang ligger her. Funktionerne tager klienten som parameter, så de kan bruges af både appen og af
@@ -82,6 +83,23 @@ export async function fetchRatingOverview(db: Client): Promise<Array<{ coffee_da
   const { data, error } = await db.from('ratings').select('coffee_day, user_id, score')
   if (error) fail('Kunne ikke hente karakterer', error)
   return data
+}
+
+/**
+ * Hvilke evalueringer findes (nyeste først), og hvilke låger mangler jeg at stemme på, før jeg må læse dem?
+ * Giver aldrig selve teksten. Den kræver, at jeg har stemt på alle de dækkede låger (RLS), se fetchReportBody.
+ */
+export async function fetchReportsOverview(db: Client): Promise<ReportInfo[]> {
+  const { data, error } = await db.rpc('reports_overview')
+  if (error) fail('Kunne ikke hente evalueringer', error)
+  return (data ?? []).map((r) => ({ ...r, kind: toReportKind(r.kind), missing_days: r.missing_days.map(Number) }))
+}
+
+/** Teksten (HTML) til en evaluering. null, hvis databasen ikke giver mig den, fordi jeg mangler at stemme. */
+export async function fetchReportBody(db: Client, slug: string): Promise<string | null> {
+  const { data, error } = await db.from('reports').select('body_html').eq('slug', slug).maybeSingle()
+  if (error) fail('Kunne ikke hente evalueringen', error)
+  return data?.body_html ?? null
 }
 
 /** Alle kaffer jeg må se (åbne låger) med smagsnoter. Til statistikken. */

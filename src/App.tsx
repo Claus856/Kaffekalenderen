@@ -9,6 +9,7 @@ import { CalendarProvider } from './data/CalendarContext'
 import { configProblem } from './lib/supabase'
 import { CalendarPage } from './pages/CalendarPage'
 import { DayPage } from './pages/DayPage'
+import { EvaluationPage } from './pages/EvaluationPage'
 import { GroupPage } from './pages/GroupPage'
 import { TodayPage } from './pages/TodayPage'
 
@@ -50,6 +51,7 @@ function Gate() {
               <Route path="/kalender" element={<CalendarPage />} />
               <Route path="/dag/:day" element={<DayPage />} />
               <Route path="/gruppen" element={<GroupPage />} />
+              <Route path="/evaluering" element={<EvaluationPage />} />
               <Route
                 path="/statistik"
                 element={

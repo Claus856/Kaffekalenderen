@@ -1,7 +1,7 @@
 {
   "name": "kaffekalenderen",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Kaffekalenderen – vennegruppens karakterbog for BREW Companys kaffejulekalender",
   "engines": {
@@ -16,6 +16,7 @@
     "test:rls": "vitest run supabase/tests",
     "scrape": "tsx scripts/scrape-coffees.ts",
     "scrape:dry": "tsx scripts/scrape-coffees.ts --dry-run",
+    "report:publish": "tsx scripts/publish-report.ts",
     "icons": "tsx scripts/make-icons.ts",
     "check:secrets": "tsx scripts/check-secrets.ts",
     "postbuild": "tsx scripts/check-secrets.ts dist",

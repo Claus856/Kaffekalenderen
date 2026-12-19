@@ -187,6 +187,33 @@ export type Database = {
           },
         ]
       }
+      reports: {
+        Row: {
+          body_html: string
+          covers_through_day: number
+          kind: string
+          published_at: string
+          slug: string
+          title: string
+        }
+        Insert: {
+          body_html: string
+          covers_through_day: number
+          kind: string
+          published_at?: string
+          slug: string
+          title: string
+        }
+        Update: {
+          body_html?: string
+          covers_through_day?: number
+          kind?: string
+          published_at?: string
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           calendar_year: number
@@ -220,6 +247,7 @@ export type Database = {
         Returns: string
       }
       has_rated: { Args: { p_day: number }; Returns: boolean }
+      has_rated_through: { Args: { p_day: number }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       is_member: { Args: never; Returns: boolean }
       open_day: { Args: never; Returns: number }
@@ -236,6 +264,17 @@ export type Database = {
         Returns: {
           locked: boolean
           total: number
+        }[]
+      }
+      reports_overview: {
+        Args: never
+        Returns: {
+          covers_through_day: number
+          kind: string
+          missing_days: number[]
+          published_at: string
+          slug: string
+          title: string
         }[]
       }
       reset_ratings: { Args: never; Returns: number }

@@ -8,8 +8,8 @@ Hele brugerfladen er på dansk, og alle datoer og "dagens låge" regnes i tidszo
 
 **Live:** https://kaffekalenderen.netlify.app · **Kode:** https://github.com/Claus856/Kaffekalenderen
 
-**Version 0.1.0.** Færdigt: scraper, login med e-mailkode og gruppekode, "I dag" med vurdering, kalender,
-statistik, admin, hjemmeskærm (PWA) og Netlify-opsætning. Se [CHANGELOG.md](CHANGELOG.md).
+**Version 0.3.0.** Færdigt: scraper, login med e-mailkode og gruppekode, "I dag" med vurdering, kalender,
+statistik, evaluering (midtvejs og slut), admin, hjemmeskærm (PWA) og Netlify-opsætning. Se [CHANGELOG.md](CHANGELOG.md).
 
 ## Indhold
 
@@ -77,6 +77,7 @@ Migrationerne ligger i `supabase/migrations/` og skal køres i filnavnsrækkefø
 | `20261112100100_functions.sql` | datoregler (Europe/Copenhagen), `create_profile`, hjælpefunktioner |
 | `20261112100200_rls.sql` | Row Level Security og rettigheder |
 | `20261120100000_reset_ratings.sql` | admin-funktioner til at nulstille alle vurderinger (med spærre) |
+| `20261219100000_reports.sql` | evalueringer (`reports`): kun læsbare for medlemmer, der selv har stemt på alle de dækkede låger |
 
 **Med Supabase CLI** (anbefalet):
 
@@ -90,7 +91,7 @@ npx supabase db push --remote
 `ECONNREFUSED 127.0.0.1:54322`. CLI'en spørger efter projektets databasekodeord. Skriv det ved prompten, ikke i
 kommandoen (tegn som `%` og `$` bliver ellers forvansket af cmd).
 
-**Eller manuelt:** åbn **SQL Editor** i Supabase og kør de tre filer, én ad gangen, i rækkefølge.
+**Eller manuelt:** åbn **SQL Editor** i Supabase og kør filerne, én ad gangen, i rækkefølge.
 
 Typerne i `src/lib/database.types.ts` er genereret fra skemaet. Efter en ny migration:
 `npx supabase gen types typescript --remote -s public > src/lib/database.types.ts`.
@@ -271,24 +272,49 @@ Alle tal vises med antal karakterer (n).
   samlet. En sammenhæng er ikke det samme som en årsag.
 - **Højde mod karakter:** hver prik er en kaffe (højde = gennemsnit af min og max), med en tendenslinje og r.
 
+### Evaluering: midtvejs og slut
+
+Under **Evaluering** (`/evaluering`) kan gruppen læse en samlet tekst om karaktererne og smagsprofilerne. Der er to slags:
+en **midtvejsevaluering (3/4)**, som er foreløbig og kun dækker de første 18 låger, og den **endelige evaluering**, som
+kommer, når den sidste kaffe er drukket. Siden har altid en gul (midtvejs) eller grøn (endelig) boks øverst, så det er
+tydeligt, hvilken man læser. "I dag" og Statistik har et lille kort, der peger på den nyeste.
+
+- Teksten indeholder alles karakterer og kommentarer, så den følger reglen om skjulte karakterer. Databasen (RLS på
+  tabellen `reports`) giver den kun til medlemmer, der selv har stemt på **alle** låger, den dækker, uden undtagelse for
+  admin. Mangler man nogle, viser siden hvilke og linker til at stemme. `reports_overview()` giver titel, dækkede låger og
+  de låger man selv mangler, men aldrig selve teksten.
+- Teksten er et helt HTML-dokument og vises i en iframe med `sandbox` uden scripts, så den hverken kan køre kode eller
+  nå appens login.
+- Kun service_role-nøglen kan skrive i tabellen, så en evaluering lægges ind fra din egen computer (kræver `.env`):
+
+  ```bash
+  npm run report:publish -- --slug midtvejs --kind midterm --through 18 --title "Midtvejsevaluering (3/4)" --file scripts/out/midtvejs-embed.html
+  ```
+
+  `--through` er den sidste låge, teksten dækker, og `--dry-run` tjekker filen uden at skrive. Den endelige lægges ind med
+  `--slug slut --kind final --through 25 --title "Endelig evaluering"`. Samme `--slug` igen opdaterer en eksisterende.
+- Tekstfilerne ligger i `scripts/out/` og kommer ikke i git, fordi de citerer vennernes kommentarer.
+
 ## 12. Tests
 
 ```bash
-npm test               # alle 150 tests (kører uden netværk)
+npm test               # alle 172 tests (kører uden netværk)
 npm run test:rls       # kun RLS-testene
 npm run typecheck
 ```
 
-- **`supabase/tests/`** (58 tests) kører de rigtige migrationer i en lokal Postgres (PGlite, ingen Docker nødvendig) med
+- **`supabase/tests/`** (68 tests) kører de rigtige migrationer i en lokal Postgres (PGlite, ingen Docker nødvendig) med
   testbrugere (admin, almindelig bruger, bruger uden profil, anon) og "flytter uret" for at teste datoreglerne. Hver
   regel fra afsnit 4 har egne tests: skjulte karakterer, kun egne ratings, ingen spoilere, 1. og 25. december, hele
   point 1–5, gruppekode, spærring og at man ikke kan gøre sig selv til admin. Nulstilling af vurderinger har 12 tests
-  (kun admin, spærren ved kalenderens start, at intet andet slettes). PGlite er Postgres, men ikke Supabase.
+  (kun admin, spærren ved kalenderens start, at intet andet slettes). Evalueringerne har 10 tests (kun læsbare, når man selv
+  har stemt på alle de dækkede låger, ingen undtagelse for admin, ingen skrivning via API'et). PGlite er Postgres, men ikke Supabase.
 - **`src/stats/`** (24 tests) regner statistikken på et lille datasæt med tre bedømmere og fire kaffer, hvor alle
   forventede tal er regnet i hånden.
 - **`scripts/lib/parse.test.ts`** (28 tests) tester parseren på rigtige uddrag af BREWs sider.
-- **`src/lib/`** (40 tests): datoer og tidszone, validering, danske fejlbeskeder, redigering af kaffe, bekræftelse af nulstilling,
-  ventetekst og forkortede navne.
+- **`scripts/lib/report.test.ts`** (5 tests) tester argumenter og tjek af teksten i `report:publish`.
+- **`src/lib/`** (47 tests): datoer og tidszone, validering, danske fejlbeskeder, redigering af kaffe, bekræftelse af nulstilling,
+  ventetekst, forkortede navne og teksterne omkring evalueringen.
 
 > **Når vennerne er kommet med:** testene herunder arbejder i den rigtige database. Testbrugerne kan ses i gruppen og i
 > venteteksten, mens de findes, og slut-testen **åbner alle låger for alle**. Kør dem derfor ikke, mens kalenderen er i brug.
@@ -327,13 +353,13 @@ appen kan prøves i en browser på 375 px. `npm run e2e -- otp <Navn>` giver en 
 ```
 supabase/migrations/   SQL: tabeller, funktioner, RLS
 supabase/tests/        RLS-tests (PGlite) og stub af Supabase-miljøet
-scripts/               scraper, røgtests, slut-test, hemmelighedstjek og ikon-generator
+scripts/               scraper, røgtests, slut-test, hemmelighedstjek, ikon-generator og publish-report
 scripts/lib/           parser, høflig HTTP-klient og fælles testværktøj
 src/lib/               Supabase-klient, typer, datoer, validering, verdensdel-tabel, smagsnoter
 src/data/              dataadgang (queries), indlæsning og delt kalenderkontekst
 src/auth/              login (e-mailkode), profil med gruppekode og sessionshåndtering
 src/components/        fælles UI, kaffekort, vurderingsformular og appens ramme
-src/pages/             I dag, Kalender, Dag, Statistik og Admin
+src/pages/             I dag, Kalender, Dag, Statistik, Evaluering og Admin
 src/stats/             statistikberegninger (compute.ts) og visning (ui/)
 public/                manifest, service worker og ikoner
 ```
