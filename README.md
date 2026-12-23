@@ -337,8 +337,10 @@ appen kan prøves i en browser på 375 px. `npm run e2e -- otp <Navn>` giver en 
 - **Ristningsgrad:** BREWs side angiver den ikke pr. kaffe, så scraperen lader den stå tom. Alle 25 kaffer er sat til
   `medium` direkte i databasen og markeret som rettet manuelt, så en ny kørsel af scraperen ikke tømmer feltet. Sættes
   en ny, tom database op, skal ristningen udfyldes igen. Statistik pr. ristning har derfor kun én gruppe.
-- **Ukendte kaffer:** dag 13, 15, 21, 23 og 24 er sat til "Ukendt kaffe" (kun ristning er udfyldt), fordi vi ikke har de
+- **Ukendte kaffer:** dag 13, 15 og 24 er sat til "Ukendt kaffe" (kun ristning er udfyldt), fordi vi ikke har de
   rigtige oplysninger. Alle felter er markeret som rettet manuelt. Udfyld dem i **Admin → Ret kaffe**, når de kendes.
+  Dag 21 og 23 blev rettet i december ud fra BREWs sider `coffee-day-costa-rica` og `coffee-day-vietnam` (BREWs
+  nummererede side for dag 23 viser en anden kaffe, så kør ikke scraperen på den uden at tjekke resultatet).
 - **Blends** (dag 10 og 17) har ikke ét land, og dermed ingen verdensdel. De samles under "Blend / ukendt" i statistikken,
   sammen med de ukendte kaffer. Verdensdel kan sættes i admin.
 - **Kildedata fra BREW kan være forkerte.** Flere dage har højder, varieteter eller noter der afviger mellem BREWs side og
