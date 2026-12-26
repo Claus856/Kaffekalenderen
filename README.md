@@ -184,7 +184,7 @@ Flere muligheder: `npm run scrape -- --days=1-5,25`, `--refresh` (ignorér cache
 - Siden parses (land, region, smagsnoter, beskrivelse, højde, sort, proces). Shopifys `/products/<handle>.json`
   bruges som kryds-tjek og til et rent pakkebillede. Er de uenige, vinder siden, og uoverensstemmelsen logges.
 - Er produktlinket på siden dødt (det er det for Honduras og Congo), prøves `<land>-special-kaffebonner`, og det
-  logges. Findes intet produkt, bliver `product_url` tom (dag 23 og 24).
+  logges. Findes intet produkt, bliver `product_url` tom.
 - Verdensdel udledes af en fast tabel i `src/lib/continents.ts`. Ukendte lande (og blends) giver tom verdensdel og logges.
 - Smagsnoter normaliseres (små bogstaver, trimmet, synonymer samlet via `src/lib/notes.ts`) og gemmes i `coffee_notes`.
 - **Ristningsgrad:** vises på siden som et billede, men det er den samme generiske fil (`Roast.png`) på alle sider uden
@@ -337,12 +337,14 @@ appen kan prøves i en browser på 375 px. `npm run e2e -- otp <Navn>` giver en 
 - **Ristningsgrad:** BREWs side angiver den ikke pr. kaffe, så scraperen lader den stå tom. Alle 25 kaffer er sat til
   `medium` direkte i databasen og markeret som rettet manuelt, så en ny kørsel af scraperen ikke tømmer feltet. Sættes
   en ny, tom database op, skal ristningen udfyldes igen. Statistik pr. ristning har derfor kun én gruppe.
-- **Ukendte kaffer:** dag 13, 15 og 24 er sat til "Ukendt kaffe" (kun ristning er udfyldt), fordi vi ikke har de
-  rigtige oplysninger. Alle felter er markeret som rettet manuelt. Udfyld dem i **Admin → Ret kaffe**, når de kendes.
-  Dag 21 og 23 blev rettet i december ud fra BREWs sider `coffee-day-costa-rica` og `coffee-day-vietnam` (BREWs
-  nummererede side for dag 23 viser en anden kaffe, så kør ikke scraperen på den uden at tjekke resultatet).
-- **Blends** (dag 10 og 17) har ikke ét land, og dermed ingen verdensdel. De samles under "Blend / ukendt" i statistikken,
-  sammen med de ukendte kaffer. Verdensdel kan sættes i admin.
+- **Dag 13, 15, 21, 23 og 24 er rettet i hånden.** BREWs nummererede sider viste forkerte kaffer for de fem dage. De
+  rigtige data kommer fra BREWs sider med landenavn: `coffee-day-el-salvador` (13), `coffee-day-honduras` (15),
+  `coffee-day-costa-rica` (21), `coffee-day-vietnam` (23) og `coffee-day-brazil` (24). At 13 er El Salvador og 15 er
+  Honduras (og ikke omvendt), bygger på gruppens egne noter og hukommelse. For dag 24 er smagsnoterne fra den engelske
+  side; den danske angiver andre. Felterne er markeret som rettet manuelt, så scraperen ikke overskriver dem. Sættes en
+  ny, tom database op, skal de fem dage udfyldes igen.
+- **Blends** (dag 10 og 17) har ikke ét land, og dermed ingen verdensdel. De samles under "Blend / ukendt" i statistikken.
+  Verdensdel kan sættes i admin.
 - **Kildedata fra BREW kan være forkerte.** Flere dage har højder, varieteter eller noter der afviger mellem BREWs side og
   deres produktside. Siden vinder, og afvigelserne står i scraperens opsummering.
 - Service workeren er afprøvet i Node, men ikke i en rigtig browser (det indbyggede browserpanel kan ikke
